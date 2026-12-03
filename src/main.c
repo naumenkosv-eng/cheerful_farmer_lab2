@@ -8,6 +8,7 @@
 #include "map.h"
 #include "game.h"
 #include "stats.h"
+#include "save.h"
 
 static void release_player(GameState *game) {
     if (game->player == NULL) return;
@@ -20,6 +21,54 @@ static void new_player(GameState *game) {
     release_player(game);
     game->player = create_player();
     game->play_mark = time(NULL);
+}
+
+static int load_into_game(GameState *game, const char *filename) {
+    Player *loaded = NULL;
+    GameTime loaded_time;
+    LoadResult result = load_game(filename, &loaded, &loaded_time, NULL);
+    if (result != LOAD_OK) {
+        printf("Ошибка загрузки %s: %s.\n", filename, load_error_text(result));
+        return 0;
+    }
+    release_player(game);
+    game->player = loaded;
+    game->time = loaded_time;
+    game->play_mark = time(NULL);
+    printf("Персонаж %s загружен из %s.\n", loaded->name, filename);
+    return 1;
+}
+
+static void save_menu(GameState *game) {
+    if (game->player == NULL) {
+        printf("Сначала создайте персонажа!\n");
+        return;
+    }
+    show_saves_preview();
+    int slot = read_int_safe("Слот для сохранения (1-3, 0 - отмена): ", 0, SAVE_SLOTS);
+    if (slot == 0) return;
+
+    char filename[32];
+    slot_filename(slot, filename, sizeof(filename));
+    FILE *existing = fopen(filename, "r");
+    if (existing != NULL) {
+        fclose(existing);
+        if (read_int_safe("Слот занят. Перезаписать? (1-Да, 0-Нет): ", 0, 1) == 0) return;
+    }
+
+    stats_sync_time(&game->player->stats, &game->play_mark);
+    if (save_game(game, slot)) printf("Игра сохранена в %s.\n", filename);
+    else printf("Ошибка: не удалось сохранить в %s.\n", filename);
+}
+
+static void load_menu(GameState *game) {
+    show_saves_preview();
+    int slot = read_int_safe("Слот для загрузки (1-3, 0 - отмена): ", 0, SAVE_SLOTS);
+    if (slot == 0) return;
+
+    char filename[32];
+    slot_filename(slot, filename, sizeof(filename));
+    load_into_game(game, filename);
 }
 
 void show_main_menu(void) {
@@ -37,10 +86,12 @@ void show_main_menu(void) {
     printf("[10] Купить масло для фонаря\n");
     printf("[11] Управление временем\n");
     printf("[12] Вход в подземелье (Приключение)\n");
+    printf("[S] Сохранить персонажа\n");
+    printf("[L] Загрузить персонажа\n");
     printf("[P] Показать статистику\n");
 }
 
-int main() {
+int main(int argc, char *argv[]) {
     srand(time(NULL));
     setlocale(LC_ALL, "ru_RU.UTF-8");
     #ifdef _WIN32
@@ -54,6 +105,7 @@ int main() {
     int choice;
 
     printf("Игра 'Веселый фермер' запущена!\n");
+    if (argc > 1) load_into_game(&game, argv[1]);
 
     do {
         show_main_menu();
@@ -147,6 +199,12 @@ int main() {
                 } else {
                     start_adventure(game.player, &game.time);
                 }
+                break;
+            case MENU_SAVE:
+                save_menu(&game);
+                break;
+            case MENU_LOAD:
+                load_menu(&game);
                 break;
             case MENU_STATS:
                 if (game.player == NULL) {

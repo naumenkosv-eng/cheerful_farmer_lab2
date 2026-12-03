@@ -12,6 +12,8 @@ int read_menu_choice(const char* prompt) {
     if (scanf("%15s", word) != 1) return 0;
     while ((c = getchar()) != '\n' && c != EOF);
     if (strcmp(word, "P") == 0 || strcmp(word, "p") == 0) return MENU_STATS;
+    if (strcmp(word, "S") == 0 || strcmp(word, "s") == 0) return MENU_SAVE;
+    if (strcmp(word, "L") == 0 || strcmp(word, "l") == 0) return MENU_LOAD;
     long num = strtol(word, &end, 10);
     if (*end != '\0' || num < 0 || num > 12) return -1;
     return (int)num;

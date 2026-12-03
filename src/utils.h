@@ -4,6 +4,8 @@
 
 #define EVENT_SIZE 256
 #define MENU_STATS 100
+#define MENU_SAVE 101
+#define MENU_LOAD 102
 
 void append_event(char *ev, const char *msg);
 
