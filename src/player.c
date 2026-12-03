@@ -1,5 +1,6 @@
 #include "utils.h"
 #include "player.h"
+#include "stats.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -55,12 +56,13 @@ Player* create_player(void) {
     }
     p->lantern.oil = 50;             
     p->lantern.mode = LIGHT_OFF;     
-    p->stats = (Stats){0};
+    stats_reset(&p->stats);
     printf("\nПерсонаж %s успешно создан!\n", p->name);
     return p;
 }
 void free_player(Player *p) {
     if (p != NULL) {
+        stats_print(&p->stats, p->name);
         printf("Память структуры по адресу %p освобождена\n", (void*)p);
         free(p);
     }

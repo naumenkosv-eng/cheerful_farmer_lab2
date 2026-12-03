@@ -7,6 +7,20 @@
 #include "utils.h"
 #include "map.h"
 #include "game.h"
+#include "stats.h"
+
+static void release_player(GameState *game) {
+    if (game->player == NULL) return;
+    stats_sync_time(&game->player->stats, &game->play_mark);
+    free_player(game->player);
+    game->player = NULL;
+}
+
+static void new_player(GameState *game) {
+    release_player(game);
+    game->player = create_player();
+    game->play_mark = time(NULL);
+}
 
 void show_main_menu(void) {
     printf("\n    ГЛАВНОЕ МЕНЮ   \n");
@@ -23,6 +37,7 @@ void show_main_menu(void) {
     printf("[10] Купить масло для фонаря\n");
     printf("[11] Управление временем\n");
     printf("[12] Вход в подземелье (Приключение)\n");
+    printf("[P] Показать статистику\n");
 }
 
 int main() {
@@ -42,7 +57,7 @@ int main() {
 
     do {
         show_main_menu();
-        choice = read_int_safe("Выберите пункт: ", 0, 12);
+        choice = read_menu_choice("Выберите пункт: ");
 
         switch (choice) {
             case 0:
@@ -53,12 +68,9 @@ int main() {
             case 1:
                 if (game.player != NULL) {
                     int confirm = read_int_safe("Персонаж уже существует. Точно удалить его и создать нового? (1-Да, 0-Нет): ", 0, 1);
-                    if (confirm == 1) {
-                        free_player(game.player); 
-                        game.player = create_player(); 
-                    }
+                    if (confirm == 1) new_player(&game);
                 } else {
-                    game.player = create_player();
+                    new_player(&game);
                 }
                 break;
 
@@ -136,14 +148,19 @@ int main() {
                     start_adventure(game.player, &game.time);
                 }
                 break;
+            case MENU_STATS:
+                if (game.player == NULL) {
+                    printf("Сначала создайте персонажа!\n");
+                } else {
+                    stats_sync_time(&game.player->stats, &game.play_mark);
+                    stats_print(&game.player->stats, game.player->name);
+                }
+                break;
             default:
                 printf("Неверный пункт меню!\n");
                 break;
         }
     } while (game.is_running);
-    if (game.player != NULL) {
-        free_player(game.player);
-        game.player = NULL;
-    }
+    release_player(&game);
     return 0;
 }

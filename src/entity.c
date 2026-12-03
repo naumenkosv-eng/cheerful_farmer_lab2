@@ -4,6 +4,7 @@
 #include "entity.h"
 #include "map.h"
 #include "utils.h"
+#include "stats.h"
 
 void update_monsters(Map *m, Player *p, char *last_event) {
     char buf[96];
@@ -16,6 +17,7 @@ void update_monsters(Map *m, Player *p, char *last_event) {
                 int dmg = e->attack - (p->defense / 2);
                 if (dmg < 1) dmg = 1;
                 p->hp -= dmg;
+                stats_damage_taken(&p->stats, dmg);
                 snprintf(buf, sizeof(buf), "Монстр нанес вам %d урона!", dmg);
                 append_event(last_event, buf);
             } else {
@@ -30,6 +32,7 @@ void update_monsters(Map *m, Player *p, char *last_event) {
                     int dmg = e->attack - (p->defense / 2);
                     if (dmg < 1) dmg = 1;
                     p->hp -= dmg;
+                    stats_damage_taken(&p->stats, dmg);
                     snprintf(buf, sizeof(buf), "Монстр набросился на вас и нанес %d урона!", dmg);
                     append_event(last_event, buf);
                 }

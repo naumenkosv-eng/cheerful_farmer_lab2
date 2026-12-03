@@ -4,6 +4,7 @@
 #include "map.h"
 #include "utils.h"
 #include "entity.h"
+#include "stats.h"
 
 void free_map(Map *m) {
     if (m == NULL) return;
@@ -309,6 +310,8 @@ void update_player_action(Player *p, Map *m, char action, char *last_event, int 
             m->grid[target->y][target->x] = TILE_EMPTY;
             p->x = nx;
             p->y = ny;
+            p->stats.total_heals++;
+            p->stats.total_steps++;
             sprintf(last_event, "Вы собрали аптечку! (+20 HP, +10 стамины)");
 
         } else if (target->type == ENT_TREE || target->type == ENT_ROCK) {
@@ -320,6 +323,7 @@ void update_player_action(Player *p, Map *m, char action, char *last_event, int 
             if (target->hp <= 0) {
                 target->is_alive = 0;
                 m->grid[target->y][target->x] = TILE_EMPTY;
+                p->stats.total_resources++;
                 int slot = -1;
                 for (int i = 0; i < MAX_ITEMS; i++) {
                     if (p->inventory[i] == ITEM_EMPTY) {
@@ -342,11 +346,13 @@ void update_player_action(Player *p, Map *m, char action, char *last_event, int 
             int dmg = p->attack - (target->defense / 2);
             if (dmg < 1) dmg = 1;
             target->hp -= dmg;
+            stats_damage_dealt(&p->stats, dmg);
 
             if (target->hp <= 0) {
                 target->is_alive = 0;
                 m->grid[target->y][target->x] = TILE_EMPTY;
                 (*killed)++;
+                p->stats.total_kills++;
                 int reward_gold = 10 * m->current_floor;
                 p->gold += reward_gold;
                 
@@ -380,6 +386,7 @@ void update_player_action(Player *p, Map *m, char action, char *last_event, int 
             if (p->stamina < 0) p->stamina = 0;
             p->x = nx;
             p->y = ny;
+            p->stats.total_steps++;
             sprintf(last_event, "Вы сделали шаг.");
             
             if (m->grid[p->y][p->x] == '~') {
@@ -461,6 +468,8 @@ void start_adventure(Player *p, GameTime *t) {
     int collected_resources = 0;
     int killed_monsters = 0;
     int is_dead = 0; 
+    time_t floor_start = time(NULL);
+    stats_floor_reached(&p->stats, m->current_floor);
 
     do {
         render_map(m, p, t, last_event);
@@ -488,7 +497,25 @@ void start_adventure(Player *p, GameTime *t) {
         }
 
         update_player_action(p, m, action, last_event, &collected_resources, &killed_monsters);
-        
+
+        if (m->grid[p->y][p->x] == TILE_EXIT && p->hp > 0 && p->stamina > 0) {
+            double seconds = difftime(time(NULL), floor_start);
+            int next_floor = m->current_floor + 1;
+            Map *next = create_map(MAP_HEIGHT, MAP_WIDTH, next_floor);
+            if (next == NULL) {
+                strcpy(last_event, "Не удалось создать следующий этаж.");
+                continue;
+            }
+            stats_floor_done(&p->stats, seconds);
+            stats_floor_reached(&p->stats, next_floor);
+            free_map(m);
+            m = next;
+            p->x = 1; p->y = 1;
+            floor_start = time(NULL);
+            snprintf(last_event, EVENT_SIZE, "Этаж пройден за %.0f сек. Вы на этаже %d.", seconds, next_floor);
+            continue;
+        }
+
         update_monsters(m, p, last_event);
         
         if (p->hp <= 0 || p->stamina <= 0) {

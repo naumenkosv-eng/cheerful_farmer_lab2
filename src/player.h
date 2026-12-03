@@ -38,10 +38,12 @@ typedef struct {
 typedef struct Stats {
     int total_steps;
     int total_resources;
+    int total_heals;
     int total_kills;
     int max_floor;
     int max_damage_dealt;
     int max_damage_taken;
+    double best_floor_time;
     double total_play_time;
 } Stats;
 
