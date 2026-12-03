@@ -7,10 +7,9 @@
 int read_menu_choice(const char* prompt) {
     char word[16];
     char *end;
-    int c;
     printf("%s", prompt);
     if (scanf("%15s", word) != 1) return 0;
-    while ((c = getchar()) != '\n' && c != EOF);
+    flush_line();
     if (strcmp(word, "P") == 0 || strcmp(word, "p") == 0) return MENU_STATS;
     if (strcmp(word, "S") == 0 || strcmp(word, "s") == 0) return MENU_SAVE;
     if (strcmp(word, "L") == 0 || strcmp(word, "l") == 0) return MENU_LOAD;
@@ -19,18 +18,53 @@ int read_menu_choice(const char* prompt) {
     return (int)num;
 }
 
+void input_closed(void) {
+    printf("\nВвод завершён. Выход из игры.\n");
+    exit(0);
+}
+
+void flush_line(void) {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+void read_line(char *buf, size_t size) {
+    char line[256];
+    char *start;
+    size_t len;
+
+    do {
+        if (fgets(line, sizeof(line), stdin) == NULL) input_closed();
+        if (strchr(line, '\n') == NULL) flush_line();
+        remove_newline(line);
+        start = line;
+        while (*start == ' ' || *start == '\t') start++;
+        len = strlen(start);
+        while (len > 0 && (start[len - 1] == ' ' || start[len - 1] == '\t')) len--;
+    } while (len == 0);
+
+    if (len >= size) {
+        len = size - 1;
+        while (len > 0 && ((unsigned char)start[len] & 0xC0) == 0x80) len--;
+    }
+    memcpy(buf, start, len);
+    buf[len] = '\0';
+}
+
 int read_int_safe(const char* prompt, int min, int max) {
-      int num;
-      while (1) {
+    int num;
+    while (1) {
         printf("%s", prompt);
-        if (scanf("%d", &num) != 1) {
+        int result = scanf("%d", &num);
+        if (result == EOF) input_closed();
+        if (result != 1) {
             printf("Ошибка! Нужно ввести число.\n");
-            while (getchar() != '\n'); 
+            flush_line();
             continue;
         }
-        while (getchar() != '\n'); 
+        flush_line();
         if (num >= min && num <= max) {
-            return num; 
+            return num;
         }
         printf("Ошибка! Число должно быть от %d до %d.\n", min, max);
     }
@@ -45,8 +79,8 @@ void remove_newline(char *str) {
 }
 char get_action(void) {
     char action;
-    scanf(" %c", &action); 
-    while (getchar() != '\n');
+    if (scanf(" %c", &action) != 1) input_closed();
+    flush_line();
     return action;
 }
 void print_current_time(void) {

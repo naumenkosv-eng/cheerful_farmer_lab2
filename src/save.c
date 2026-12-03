@@ -61,7 +61,7 @@ static int read_player(FILE *f, Player *p, GameTime *t, char *saved_at) {
     if (fscanf(f, "%15s %d", header, &version) != 2) return 0;
     if (strcmp(header, SAVE_HEADER) != 0 || version != SAVE_VERSION) return 0;
     if (fscanf(f, "%10s %5s", date, clock) != 2) return 0;
-    if (fscanf(f, "%31s", p->name) != 1) return 0;
+    if (fscanf(f, " %63[^\r\n]", p->name) != 1) return 0;
     if (fscanf(f, "%d %d %d %d %d %d %d",
                &p->hp, &p->max_hp, &p->stamina, &p->max_stamina,
                &p->gold, &p->attack, &p->defense) != 7) return 0;

@@ -1,7 +1,7 @@
 #ifndef PLAYER_H
 #define PLAYER_H
 
-#define MAX_NAME_LEN 32
+#define MAX_NAME_LEN 64
 #define MAX_ITEMS 10
 #define MAX_OIL 100
 #define OIL_PRICE 30
@@ -70,6 +70,7 @@ void buy_oil(Player *p);
 void time_show(const GameTime *t);
 void time_wait(Player *p, GameTime *t);
 void time_sleep(Player *p, GameTime *t);
+void time_next_morning(GameTime *t);
 
 void show_inventory(const Player *p);
 void add_item_to_inventory(Player *p);

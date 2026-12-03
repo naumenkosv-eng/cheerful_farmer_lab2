@@ -9,6 +9,9 @@
 
 void append_event(char *ev, const char *msg);
 
+void flush_line(void);
+void input_closed(void);
+void read_line(char *buf, size_t size);
 void remove_newline(char *str);
 char get_action(void);
 int read_menu_choice(const char* prompt);

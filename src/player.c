@@ -5,11 +5,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define MAX_NAME_LEN 32
-#define MAX_ITEMS 10
-#define MAX_OIL 100
-#define OIL_PRICE 30
-#define NIGHT_HOUR 2 
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -40,7 +35,7 @@ Player* create_player(void) {
         return NULL;
     }
     printf("Введите имя персонажа: ");
-    scanf("%31s", p->name); 
+    read_line(p->name, sizeof(p->name));
 
     p->max_hp = 100;
     p->hp = p->max_hp;
@@ -101,7 +96,7 @@ void print_player_card(const Player *p, const GameTime *t) {
     int has_items = 0;
     for (int i = 0; i < MAX_ITEMS; i++) {
         if (p->inventory[i] != 0) {
-            printf("  Слот %d: %s (ID: %d)\n", i + 1, get_item_name(p->inventory[i]), p->inventory[i]);
+            printf("  Слот %d: %s (ID: %d)\n", i, get_item_name(p->inventory[i]), p->inventory[i]);
             has_items = 1;
         }
     }
@@ -113,21 +108,11 @@ void print_player_card(const Player *p, const GameTime *t) {
 void buy_oil(Player *p) {
     if (p == NULL) return;
 
-    int amount;
     printf("\n--- ЛАВКА ТОРГОВЦА ---\n");
-    printf("У вас %d золота. В фонаре %d/100 масла.\n", p->gold, p->lantern.oil);
+    printf("У вас %d золота. В фонаре %d/%d масла.\n", p->gold, p->lantern.oil, MAX_OIL);
     printf("Цена: %d золота за 1 ед. масла.\n", OIL_PRICE);
-    printf("Сколько единиц масла купить? (0 - отмена): ");
-    if (scanf("%d", &amount) != 1) {
-        printf("Некорректный ввод!\n");
-        while (getchar() != '\n'); 
-        return;
-    }
-    if (amount <= 0) return;
-    if (p->lantern.oil + amount > MAX_OIL) {
-        printf("Нельзя купить больше, чем влезает в бак (макс 100)!\n");
-        return;
-    }
+    int amount = read_int_safe("Сколько единиц масла купить? (0 - отмена): ", 0, MAX_OIL - p->lantern.oil);
+    if (amount == 0) return;
     int total_cost = amount * OIL_PRICE;
     if (p->gold < total_cost) {
         printf("Недостаточно золота! Нужно %d, а у вас %d.\n", total_cost, p->gold);
@@ -148,20 +133,22 @@ void time_wait(Player *p, GameTime *t) {
     int max_hours;
     if (t->current_hour < NIGHT_HOUR) {
         max_hours = NIGHT_HOUR - t->current_hour;
-    } else {
+    } else if (t->current_hour >= 8) {
         max_hours = (24 - t->current_hour) + NIGHT_HOUR;
+    } else {
+        max_hours = 0;
     }
 
     if (max_hours <= 0) {
-        printf("Уже ночь (02:00)! Фермер должен спать.\n");
+        printf("Уже ночь (после %02d:00)! Фермер должен спать.\n", NIGHT_HOUR);
         return;
     }
 
     printf("Сейчас день %d, %02d:00. До ночи (02:00) можно ждать не больше %d ч.\n",
            t->current_day, t->current_hour, max_hours);
 
-    int hours = read_int_safe("Сколько часов ждать? (1 - отмена): ", 1, max_hours);
-    if (hours <= 0) {
+    int hours = read_int_safe("Сколько часов ждать? (0 - отмена): ", 0, max_hours);
+    if (hours == 0) {
         printf("Отмена ожидания.\n");
         return;
     }
@@ -179,13 +166,15 @@ void time_wait(Player *p, GameTime *t) {
     printf("Вы прождали %d ч. Теперь: день %d, %02d:00. Стамина: %d/%d\n",
            hours, t->current_day, t->current_hour, p->stamina, p->max_stamina);
 }
+void time_next_morning(GameTime *t) {
+    if (t->current_hour >= 8) t->current_day++;
+    t->current_hour = 8;
+}
 void time_sleep(Player *p, GameTime *t) {
     if (p == NULL || t == NULL) return;
 
-    t->current_day++;
-    t->current_hour = 8;
+    time_next_morning(t);
 
-    
     p->hp = p->max_hp;
     p->stamina = p->max_stamina;
 
@@ -236,9 +225,9 @@ void invert_inventory(Player *p) {
 void search_item(const Player *p) {
     if (p == NULL) return;
     
-    char search_name[32];
+    char search_name[64];
     printf("Введите название предмета для поиска (например, Топор): ");
-    scanf("%31s", search_name);
+    read_line(search_name, sizeof(search_name));
     
     int found = 0;
     printf("\n--- РЕЗУЛЬТАТЫ ПОИСКА '%s' ---\n", search_name);
@@ -286,7 +275,7 @@ void decode_records(void) {
     int found_count = 0;
 
     printf("Введите поисковое слово: ");
-    scanf("%63s", search_word);
+    read_line(search_word, sizeof(search_word));
 
     FILE *input = open_file_for_reading("input.txt");
     if (input == NULL) return;

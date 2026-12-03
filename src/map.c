@@ -6,6 +6,9 @@
 #include "entity.h"
 #include "stats.h"
 
+Entity* get_entity_at(const Map *m, int x, int y);
+int can_move(const Map *m, int new_y, int new_x);
+
 void free_map(Map *m) {
     if (m == NULL) return;
     for (int i = 0; i < m->height; i++) {
@@ -73,29 +76,18 @@ void generate_ice(Map *m) {
     }
 }
 void slide_on_ice(Map *m, Player *p, char direction) {
-    printf("\n>>> Вы поскользнулись на льду! <<<\n");
     int dy = 0, dx = 0;
     if (direction == 'W' || direction == 'w') dy = -1;
     else if (direction == 'S' || direction == 's') dy = 1;
     else if (direction == 'A' || direction == 'a') dx = -1;
     else if (direction == 'D' || direction == 'd') dx = 1;
-    
-    while (1) {
+
+    while (m->grid[p->y][p->x] == '~') {
         int new_y = p->y + dy;
         int new_x = p->x + dx;
-        
-        if (new_y < 0 || new_y >= m->height || new_x < 0 || new_x >= m->width || 
-            m->grid[new_y][new_x] == TILE_WALL) {
-            break;  
-        }        
+        if (!can_move(m, new_y, new_x)) break;
         p->y = new_y;
         p->x = new_x;
-        if (m->grid[p->y][p->x] == TILE_EMPTY) {
-            break;
-        }
-        if (m->grid[p->y][p->x] == TILE_EXIT) {
-            break;
-        }
     }
 }
 void generate_obstacles(Map *m) {
@@ -398,45 +390,24 @@ void update_player_action(Player *p, Map *m, char action, char *last_event, int 
         }
     }
 }
-void make_step(Player *p, Map *m, char action) {
-    p->stamina -= 1;
+static void use_lantern(Player *p, char *last_event) {
     int oil_cost = 0;
     if (p->lantern.mode == LIGHT_NORMAL) oil_cost = 1;
     else if (p->lantern.mode == LIGHT_BRIGHT) oil_cost = 2;
-    
+
     if (p->lantern.oil >= oil_cost) {
         p->lantern.oil -= oil_cost;
     } else {
         p->lantern.oil = 0;
-        if (p->lantern.mode != LIGHT_OFF) {
-            printf("\n>>> Масло кончилось, фонарь погас! <<<\n");
-        }
         p->lantern.mode = LIGHT_OFF;
+        append_event(last_event, "Масло кончилось, фонарь погас!");
     }
-    if (p->lantern.mode == LIGHT_OFF) {
-        if (rand() % 100 < 20) { 
-            printf("\n>>> В темноте вы ударились о камни! (-5 HP, -2 стамины) <<<\n");
-            p->hp -= 5;
-            p->stamina -= 2;
-        }
-    }
-    int new_y = p->y;
-    int new_x = p->x;
-    
-    if (action == 'W' || action == 'w') new_y--;
-    else if (action == 'S' || action == 's') new_y++;
-    else if (action == 'A' || action == 'a') new_x--;
-    else if (action == 'D' || action == 'd') new_x++;
-
-    if (can_move(m, new_y, new_x)) {
-        p->y = new_y;
-        p->x = new_x;
-        if (m->grid[p->y][p->x] == '~') {
-            slide_on_ice(m, p, action); 
-        }
-        
-    } else {
-        printf("Туда нельзя идти! (Стена)\n");
+    if (p->lantern.mode == LIGHT_OFF && rand() % 100 < 20) {
+        p->hp -= 5;
+        p->stamina -= 2;
+        if (p->stamina < 0) p->stamina = 0;
+        stats_damage_taken(&p->stats, 5);
+        append_event(last_event, "В темноте вы ударились о камни! (-5 HP, -2 стамины)");
     }
 }
 void log_adventure(const Player *p, const GameTime *t, int floor, int collected, int killed, int is_dead) {
@@ -496,7 +467,9 @@ void start_adventure(Player *p, GameTime *t) {
             continue;
         }
 
+        int old_x = p->x, old_y = p->y;
         update_player_action(p, m, action, last_event, &collected_resources, &killed_monsters);
+        if (p->x != old_x || p->y != old_y) use_lantern(p, last_event);
 
         if (m->grid[p->y][p->x] == TILE_EXIT && p->hp > 0 && p->stamina > 0) {
             double seconds = difftime(time(NULL), floor_start);
@@ -526,8 +499,7 @@ void start_adventure(Player *p, GameTime *t) {
             p->hp = p->max_hp;             
             p->stamina = p->max_stamina;   
             
-            t->current_hour = 8;           
-            t->current_day++;
+            time_next_morning(t);
             
             is_dead = 1; 
             break; 
@@ -539,5 +511,5 @@ void start_adventure(Player *p, GameTime *t) {
     
     free_map(m);
     printf("\nНажмите Enter для возврата в меню...");
-    while (getchar() != '\n');
+    flush_line();
 }
