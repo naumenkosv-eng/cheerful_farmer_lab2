@@ -46,7 +46,8 @@ typedef struct {
     int inventory[MAX_ITEMS];
     int attack;
     int defense;
-    Lantern lantern; 
+    Lantern lantern;
+    Stats stats;
 } Player;
 
 Player* create_player(void);

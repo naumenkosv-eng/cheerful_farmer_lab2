@@ -7,7 +7,6 @@
 #include "utils.h"
 #include "map.h"
 
-// Функция для вывода главного меню
 void show_main_menu(void) {
     printf("\n    ГЛАВНОЕ МЕНЮ   \n");
     printf("[0] Выход\n");

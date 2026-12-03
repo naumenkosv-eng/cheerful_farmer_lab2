@@ -276,11 +276,9 @@ int can_move(const Map *m, int new_y, int new_x) {
     if (new_y < 0 || new_y >= m->height || new_x < 0 || new_x >= m->width) {
         return 0;
     }
-    // Проверяем, не стена ли клетка
     if (m->grid[new_y][new_x] == TILE_WALL) {
         return 0;
     }
-    // Проверяем, нет ли живой сущности на клетке (ресурс/монстр/аптечка)
     if (get_entity_at(m, new_x, new_y) != NULL) {
         return 0;
     }
@@ -351,10 +349,8 @@ void update_player_action(Player *p, Map *m, char action, char *last_event, int 
 
             if (target->hp <= 0) {
                 target->is_alive = 0;
-                m->grid[target->y][target->x] = TILE_EMPTY; // монстр исчезает с карты
-                (*killed)++; // Счетчик убитых монстров
-                
-                // 1. Начисляем золото
+                m->grid[target->y][target->x] = TILE_EMPTY;
+                (*killed)++;
                 int reward_gold = 10 * m->current_floor;
                 p->gold += reward_gold;
                 
@@ -383,7 +379,7 @@ void update_player_action(Player *p, Map *m, char action, char *last_event, int 
         }
         
     } else {
-        if (can_move(m, ny, nx)) {   // сигнатура: can_move(m, y, x)
+        if (can_move(m, ny, nx)) {
             p->stamina -= 1;
             if (p->stamina < 0) p->stamina = 0;
             p->x = nx;
@@ -441,52 +437,10 @@ void make_step(Player *p, Map *m, char action) {
     }
 }
 #define EVENT_SIZE 256
-// Дописывает сообщение к событию игрока (не затирает его), с защитой от переполнения
 static void append_event(char *ev, const char *msg) {
     size_t len = strlen(ev);
     if (len >= EVENT_SIZE - 1) return;
     snprintf(ev + len, EVENT_SIZE - len, "%s%s", len ? " | " : "", msg);
-}
-void update_monsters(Map *m, Player *p, char *last_event) {
-    char buf[96];
-    for (int i = 0; i < m->entity_count; i++) {
-        if (m->entities[i].is_alive && m->entities[i].type == ENT_MONSTER) {
-            Entity *e = &m->entities[i];
-            int dist = abs(e->x - p->x) + abs(e->y - p->y);
-            
-            if (dist == 1) {
-                int dmg = e->attack - (p->defense / 2);
-                if (dmg < 1) dmg = 1;
-                p->hp -= dmg;
-                snprintf(buf, sizeof(buf), "Монстр нанес вам %d урона!", dmg);
-                append_event(last_event, buf);
-            } else {
-                int dir = rand() % 4;
-                int nx = e->x, ny = e->y;
-                
-                if (dir == 0) ny--;
-                else if (dir == 1) ny++;
-                else if (dir == 2) nx--;
-                else if (dir == 3) nx++;
-            if (nx == p->x && ny == p->y) {
-                int dmg = e->attack - (p->defense / 2);
-                if (dmg < 1) dmg = 1;
-                p->hp -= dmg;
-                snprintf(buf, sizeof(buf), "Монстр набросился на вас и нанес %d урона!", dmg);
-                append_event(last_event, buf);
-            } 
-
-            else if (m->grid[ny][nx] == TILE_EMPTY) {
-                m->grid[e->y][e->x] = TILE_EMPTY; 
-                e->x = nx;
-                e->y = ny;
-                m->grid[e->y][e->x] = e->symbol; 
-            } 
-            else {
-            }
-            }
-        }
-    }
 }
 void log_adventure(const Player *p, const GameTime *t, int floor, int collected, int killed, int is_dead) {
     FILE *f = fopen("diary.txt", "a");
@@ -537,8 +491,6 @@ void start_adventure(Player *p, GameTime *t) {
             }
             continue;
         }
-
-        // Неизвестная клавиша — ход не тратится, монстры не ходят
         if (!(action == 'W' || action == 'w' || action == 'A' || action == 'a' ||
               action == 'S' || action == 's' || action == 'D' || action == 'd')) {
             strcpy(last_event, "Неизвестная команда.");
