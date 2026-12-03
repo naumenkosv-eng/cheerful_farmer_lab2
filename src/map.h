@@ -14,7 +14,7 @@
 #define TILE_STONE 'K'
 #define TILE_TREE  'H'
 
-typedef struct {
+struct Map_t {
     char **grid;       
     int height;        
     int width;         
@@ -22,7 +22,7 @@ typedef struct {
     Entity *entities;  
     int entity_count;  
     int max_entities;
-} Map;
+};
 
 
 Map* create_map(int height, int width, int floor);

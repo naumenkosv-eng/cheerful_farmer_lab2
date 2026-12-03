@@ -55,6 +55,7 @@ Player* create_player(void) {
     }
     p->lantern.oil = 50;             
     p->lantern.mode = LIGHT_OFF;     
+    p->stats = (Stats){0};
     printf("\nПерсонаж %s успешно создан!\n", p->name);
     return p;
 }
@@ -74,7 +75,6 @@ void print_player_card(const Player *p, const GameTime *t) {
     printf("       КАРТОЧКА ПЕРСОНАЖА\n");
     printf("===================================\n");
     
-    // Имя и статы
     printf("Имя: %s\n", p->name);
     printf("HP (Здоровье):    %d / %d\n", p->hp, p->max_hp);
     printf("Выносливость:     %d / %d\n", p->stamina, p->max_stamina);
@@ -82,7 +82,6 @@ void print_player_card(const Player *p, const GameTime *t) {
     printf("Атака:            %d\n", p->attack);
     printf("Защита:           %d\n", p->defense);
 
-    // Состояние фонаря (наш вариант 7)
     printf("Фонарь:           масло %d/%d, режим: ", p->lantern.oil, MAX_OIL);
     switch (p->lantern.mode) {
         case LIGHT_OFF:    printf("Погашен\n"); break;
@@ -99,7 +98,7 @@ void print_player_card(const Player *p, const GameTime *t) {
     printf("ИНВЕНТАРЬ:\n");
     int has_items = 0;
     for (int i = 0; i < MAX_ITEMS; i++) {
-        if (p->inventory[i] != 0) { // 0 - значит слот пустой
+        if (p->inventory[i] != 0) {
             printf("  Слот %d: %s (ID: %d)\n", i + 1, get_item_name(p->inventory[i]), p->inventory[i]);
             has_items = 1;
         }
@@ -196,7 +195,6 @@ void show_inventory(const Player *p) {
     if (p == NULL) return;
     printf("\n--- ИНВЕНТАРЬ ---\n");
     for (int i = 0; i < MAX_ITEMS; i++) {
-        // Выводим ID предмета и его название
         printf("Слот %d: [%d] - %s\n", i, p->inventory[i], get_item_name(p->inventory[i]));
     }
 }
@@ -243,7 +241,6 @@ void search_item(const Player *p) {
     int found = 0;
     printf("\n--- РЕЗУЛЬТАТЫ ПОИСКА '%s' ---\n", search_name);
     for (int i = 0; i < MAX_ITEMS; i++) {
-        // Проверяем, не пустой ли слот, и совпадает ли название
         if (p->inventory[i] != ITEM_EMPTY) {
             if (strcmp(get_item_name(p->inventory[i]), search_name) == 0) {
                 printf("  Найдено в слоте %d (ID: %d)\n", i, p->inventory[i]);
@@ -261,7 +258,6 @@ void search_item(const Player *p) {
 void write_diary(const Player *p, const GameTime *t) {
     if (p == NULL) return;
     
-    // Открываем файл для дописывания в конец ("a")
     FILE *diary = fopen("diary.txt", "a");
     if (diary == NULL) {
         printf("Ошибка: не удалось открыть diary.txt для записи!\n");
@@ -290,9 +286,8 @@ void decode_records(void) {
     printf("Введите поисковое слово: ");
     scanf("%63s", search_word);
 
-    // Используем функции из utils.c
     FILE *input = open_file_for_reading("input.txt");
-    if (input == NULL) return; // open_file_for_reading сам выведет ошибку
+    if (input == NULL) return;
 
     FILE *output = open_file_for_writing("output.txt");
     if (output == NULL) {

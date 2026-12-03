@@ -58,3 +58,9 @@ FILE* open_file_for_writing(const char* filename) {
     }
     return file;
 }
+
+void append_event(char *ev, const char *msg) {
+    size_t len = strlen(ev);
+    if (len >= EVENT_SIZE - 1) return;
+    snprintf(ev + len, EVENT_SIZE - len, "%s%s", len ? " | " : "", msg);
+}

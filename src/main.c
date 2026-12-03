@@ -6,6 +6,7 @@
 #include "player.h"
 #include "utils.h"
 #include "map.h"
+#include "game.h"
 
 void show_main_menu(void) {
     printf("\n    ГЛАВНОЕ МЕНЮ   \n");
@@ -28,11 +29,13 @@ int main() {
     srand(time(NULL));
     setlocale(LC_ALL, "ru_RU.UTF-8");
     #ifdef _WIN32
-        system("chcp 65001 > nul"); // Для корректного вывода кириллицы в Windows
+        system("chcp 65001 > nul");
     #endif
-    Player *hero = NULL;
-    
-    GameTime game_time = { .current_day = 1, .current_hour = 8 };
+    GameState game = {
+        .player = NULL,
+        .time = { .current_day = 1, .current_hour = 8 },
+        .is_running = 1
+    };
     int choice;
 
     printf("Игра 'Веселый фермер' запущена!\n");
@@ -44,53 +47,54 @@ int main() {
         switch (choice) {
             case 0:
                 printf("Выход из игры...\n");
+                game.is_running = 0;
                 break;
 
             case 1:
-                if (hero != NULL) {
+                if (game.player != NULL) {
                     int confirm = read_int_safe("Персонаж уже существует. Точно удалить его и создать нового? (1-Да, 0-Нет): ", 0, 1);
                     if (confirm == 1) {
-                        free_player(hero); 
-                        hero = create_player(); 
+                        free_player(game.player); 
+                        game.player = create_player(); 
                     }
                 } else {
-                    hero = create_player();
+                    game.player = create_player();
                 }
                 break;
 
             case 2:
-                if (hero == NULL) printf("Сначала создайте персонажа!\n");
-                else print_player_card(hero, &game_time);
+                if (game.player == NULL) printf("Сначала создайте персонажа!\n");
+                else print_player_card(game.player, &game.time);
                 break;
 
             case 3:
-                if (hero == NULL) printf("Сначала создайте персонажа!\n");
-                else show_inventory(hero);
+                if (game.player == NULL) printf("Сначала создайте персонажа!\n");
+                else show_inventory(game.player);
                 break;
 
             case 4:
-                if (hero == NULL) printf("Сначала создайте персонажа!\n");
-                else add_item_to_inventory(hero);
+                if (game.player == NULL) printf("Сначала создайте персонажа!\n");
+                else add_item_to_inventory(game.player);
                 break;
 
             case 5:
-                if (hero == NULL) printf("Сначала создайте персонажа!\n");
-                else drop_item_from_inventory(hero);
+                if (game.player == NULL) printf("Сначала создайте персонажа!\n");
+                else drop_item_from_inventory(game.player);
                 break;
 
             case 6:
-                if (hero == NULL) printf("Сначала создайте персонажа!\n");
-                else invert_inventory(hero);
+                if (game.player == NULL) printf("Сначала создайте персонажа!\n");
+                else invert_inventory(game.player);
                 break;
 
             case 7:
-                if (hero == NULL) printf("Сначала создайте персонажа!\n");
-                else search_item(hero); 
+                if (game.player == NULL) printf("Сначала создайте персонажа!\n");
+                else search_item(game.player); 
                 break;
 
             case 8:
-                if (hero == NULL) printf("Сначала создайте персонажа!\n");
-                else write_diary(hero, &game_time);
+                if (game.player == NULL) printf("Сначала создайте персонажа!\n");
+                else write_diary(game.player, &game.time);
                 break;
 
             case 9:
@@ -98,12 +102,12 @@ int main() {
                 break;
 
             case 10:
-                if (hero == NULL) printf("Сначала создайте персонажа!\n");
-                else buy_oil(hero);
+                if (game.player == NULL) printf("Сначала создайте персонажа!\n");
+                else buy_oil(game.player);
                 break;
 
             case 11: 
-                if (hero == NULL) {
+                if (game.player == NULL) {
                     printf("Сначала создайте персонажа!\n");
                     break;
                 }
@@ -116,30 +120,30 @@ int main() {
                     printf("[0] Назад\n");
                     t_choice = read_int_safe("Выбор: ", 0, 3);
 
-                    if (t_choice == 1) time_show(&game_time);
-                    else if (t_choice == 2) time_wait(hero, &game_time);
-                    else if (t_choice == 3) time_sleep(hero, &game_time);
+                    if (t_choice == 1) time_show(&game.time);
+                    else if (t_choice == 2) time_wait(game.player, &game.time);
+                    else if (t_choice == 3) time_sleep(game.player, &game.time);
                 } while (t_choice != 0);
                 break;
             case 12:
-                if (hero == NULL) {
+                if (game.player == NULL) {
                     printf("Сначала создайте персонажа!\n");
-                } else if (hero->stamina <= 0) {
+                } else if (game.player->stamina <= 0) {
                     printf("У вас 0 выносливости! Отдохните (Управление временем -> Лечь спать).\n");
-                } else if (game_time.current_hour >= 2 && game_time.current_hour < 8) {
+                } else if (game.time.current_hour >= 2 && game.time.current_hour < 8) {
                     printf("Сейчас ночь (после 02:00)! Фермер должен спать, а не по подземельям ходить.\n");
                 } else {
-                    start_adventure(hero, &game_time); // Вызов нашей игры из map.c
+                    start_adventure(game.player, &game.time);
                 }
                 break;
             default:
                 printf("Неверный пункт меню!\n");
                 break;
         }
-    } while (choice != 0);
-    if (hero != NULL) {
-        free_player(hero);
-        hero = NULL;
+    } while (game.is_running);
+    if (game.player != NULL) {
+        free_player(game.player);
+        game.player = NULL;
     }
     return 0;
 }

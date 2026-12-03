@@ -3,6 +3,7 @@
 #include <string.h>
 #include "entity.h"
 #include "map.h"
+#include "utils.h"
 
 void update_monsters(Map *m, Player *p, char *last_event) {
     char buf[96];

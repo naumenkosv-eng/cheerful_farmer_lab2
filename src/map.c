@@ -138,7 +138,6 @@ void generate_entities(Map *m, int floor) {
     for (int i = 0; i < target_trees; i++) {
         int y = 1 + rand() % (m->height - 2);
         int x = 1 + rand() % (m->width - 2);
-        // Не ставим ресурс прямо на игрока
         if (m->grid[y][x] == '.' && (x != 1 || y != 1)) {
             Entity e;
             e.type = ENT_TREE;
@@ -187,7 +186,6 @@ void generate_entities(Map *m, int floor) {
     for (int i = 0; i < target_monsters; i++) {
         int y = 1 + rand() % (m->height - 2);
         int x = 1 + rand() % (m->width - 2);
-        // Не ставим монстра прямо на игрока
         if (m->grid[y][x] == '.' && !(x == 1 && y == 1)) {
             Entity e;
             e.type = ENT_MONSTER;
@@ -196,7 +194,7 @@ void generate_entities(Map *m, int floor) {
             e.max_hp = 15 * mult; e.hp = e.max_hp;
             e.attack = 3 * mult; 
             e.defense = 1 * mult;
-            e.drop_item_id = 0; // Пока без лута
+            e.drop_item_id = 0;
             e.is_alive = 1;
             add_entity(m, e);
         }
@@ -309,7 +307,6 @@ void update_player_action(Player *p, Map *m, char action, char *last_event, int 
 
             target->is_alive = 0;
             m->grid[target->y][target->x] = TILE_EMPTY;
-            // По ТЗ герой перемещается на клетку аптечки
             p->x = nx;
             p->y = ny;
             sprintf(last_event, "Вы собрали аптечку! (+20 HP, +10 стамины)");
@@ -342,7 +339,6 @@ void update_player_action(Player *p, Map *m, char action, char *last_event, int 
             }
             
                 } else if (target->type == ENT_MONSTER) {
-            // Стамина (2 ед.) уже списана выше, второй раз не списываем
             int dmg = p->attack - (target->defense / 2);
             if (dmg < 1) dmg = 1;
             target->hp -= dmg;
@@ -435,12 +431,6 @@ void make_step(Player *p, Map *m, char action) {
     } else {
         printf("Туда нельзя идти! (Стена)\n");
     }
-}
-#define EVENT_SIZE 256
-static void append_event(char *ev, const char *msg) {
-    size_t len = strlen(ev);
-    if (len >= EVENT_SIZE - 1) return;
-    snprintf(ev + len, EVENT_SIZE - len, "%s%s", len ? " | " : "", msg);
 }
 void log_adventure(const Player *p, const GameTime *t, int floor, int collected, int killed, int is_dead) {
     FILE *f = fopen("diary.txt", "a");

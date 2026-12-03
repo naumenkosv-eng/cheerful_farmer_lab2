@@ -35,6 +35,16 @@ typedef struct {
     int current_hour;  
 } GameTime;
 
+typedef struct Stats {
+    int total_steps;
+    int total_resources;
+    int total_kills;
+    int max_floor;
+    int max_damage_dealt;
+    int max_damage_taken;
+    double total_play_time;
+} Stats;
+
 typedef struct {
     char name[MAX_NAME_LEN];
     int hp;
@@ -69,4 +79,4 @@ void search_item(const Player *p);
 void write_diary(const Player *p, const GameTime *t);
 void decode_records(void);
 
-#endif // PLAYER_H
+#endif
